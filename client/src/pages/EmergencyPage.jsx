@@ -230,10 +230,10 @@ export default function EmergencyPage() {
             </span>
             <input
               type="text"
-              placeholder="Penicillin (Severe), Shellfish..."
+              placeholder="Enter allergies separated by commas"
               value={form.allergies}
               onChange={(e) => setForm({ ...form, allergies: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
             />
           </label>
         </div>
@@ -244,10 +244,10 @@ export default function EmergencyPage() {
           </span>
           <input
             type="text"
-            placeholder="Vitamin D3 2000 IU, Cetirizine 10mg..."
+            placeholder="Enter current medications separated by commas"
             value={form.currentMedications}
             onChange={(e) => setForm({ ...form, currentMedications: e.target.value })}
-            className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+            className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
           />
         </label>
 
@@ -294,30 +294,30 @@ export default function EmergencyPage() {
               </span>
               <input
                 type="text"
-                placeholder="David Lin"
+                placeholder="Enter contact name"
                 value={newContact.name}
                 onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
-                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               />
             </label>
             <label className="md:col-span-3 flex flex-col gap-1">
               <span className="font-label text-label-sm text-on-surface-variant">Relation</span>
               <input
                 type="text"
-                placeholder="Spouse"
+                placeholder="Enter relation"
                 value={newContact.relation}
                 onChange={(e) => setNewContact({ ...newContact, relation: e.target.value })}
-                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               />
             </label>
             <label className="md:col-span-4 flex flex-col gap-1">
               <span className="font-label text-label-sm text-on-surface-variant">Phone</span>
               <input
                 type="tel"
-                placeholder="(415) 555-0192"
+                placeholder="Enter phone number"
                 value={newContact.phone}
                 onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
-                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               />
             </label>
             <button

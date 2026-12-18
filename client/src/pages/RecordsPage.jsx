@@ -107,7 +107,7 @@ export default function RecordsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by title, doctor, hospital, diagnosis, or #tags..."
-            className="w-full pl-11 pr-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            className="w-full pl-11 pr-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </label>
 

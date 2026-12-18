@@ -213,7 +213,7 @@ export default function ShareModal({ records: propRecords, initialSelectedIds = 
                 value={maxUses}
                 onChange={(e) => setMaxUses(e.target.value)}
                 placeholder="Unlimited until expiry"
-                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               />
             </label>
 
@@ -226,8 +226,8 @@ export default function ShareModal({ records: propRecords, initialSelectedIds = 
                 rows={3}
                 value={doctorNote}
                 onChange={(e) => setDoctorNote(e.target.value)}
-                placeholder="e.g. Sharing my recent blood work ahead of Friday's consultation..."
-                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 resize-none"
+                placeholder="Enter an optional note for the doctor..."
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 resize-none"
               />
             </label>
 

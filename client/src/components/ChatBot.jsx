@@ -132,7 +132,7 @@ export default function ChatBot({ open: controlledOpen, onOpenChange, recordCoun
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about your health records..."
-              className="flex-1 px-3 py-2 rounded bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:border-ai-indigo focus:outline-none focus-visible:ring-2 focus-visible:ring-ai-indigo"
+              className="flex-1 px-3 py-2 rounded bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-sm focus:border-ai-indigo focus:outline-none focus-visible:ring-2 focus-visible:ring-ai-indigo"
             />
             <button
               type="submit"

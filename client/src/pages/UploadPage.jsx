@@ -308,10 +308,10 @@ export default function UploadPage() {
               <span className="font-label text-label-md text-on-surface">Title</span>
               <input
                 type="text"
-                placeholder="e.g., Annual Lipid & Thyroid Panel"
+                placeholder="Enter record title"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
             </label>
 
@@ -348,10 +348,10 @@ export default function UploadPage() {
                 <span className="font-label text-label-md text-on-surface">Doctor Name</span>
                 <input
                   type="text"
-                  placeholder="Dr. Elena Rostova"
+                  placeholder="Enter doctor name"
                   value={form.doctorName}
                   onChange={(e) => setForm({ ...form, doctorName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </label>
 
@@ -359,10 +359,10 @@ export default function UploadPage() {
                 <span className="font-label text-label-md text-on-surface">Hospital / Clinic</span>
                 <input
                   type="text"
-                  placeholder="Mercy General Hospital"
+                  placeholder="Enter hospital or clinic name"
                   value={form.hospitalName}
                   onChange={(e) => setForm({ ...form, hospitalName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </label>
             </div>
@@ -373,10 +373,10 @@ export default function UploadPage() {
               </span>
               <input
                 type="text"
-                placeholder="e.g., Routine Preventive Screening"
+                placeholder="Enter diagnosis or reason for visit"
                 value={form.diagnosis}
                 onChange={(e) => setForm({ ...form, diagnosis: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
             </label>
 
@@ -384,10 +384,10 @@ export default function UploadPage() {
               <span className="font-label text-label-md text-on-surface">Notes (optional)</span>
               <textarea
                 rows={3}
-                placeholder="Optional symptoms, fasting status, or follow-up instructions..."
+                placeholder="Add any additional notes or instructions..."
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-none"
+                className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-none"
               />
             </label>
 

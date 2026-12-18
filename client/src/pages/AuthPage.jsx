@@ -43,31 +43,22 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-surface text-on-surface">
       {/* Left Brand & Trust Panel */}
-      <aside className="lg:col-span-5 bg-primary text-on-primary p-gutter-lg md:p-section flex flex-col justify-between gap-gutter-xl">
+      <aside className="lg:col-span-5 bg-primary text-on-primary p-gutter-lg md:p-section flex flex-col gap-gutter-xl">
         <Link to="/" className="flex items-center w-fit rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary">
           <BrandLogo variant="inverse" />
         </Link>
 
-        <div className="flex flex-col gap-gutter-md max-w-md">
+        <div className="flex-1 flex flex-col justify-center gap-gutter-md max-w-md py-gutter-lg">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-20 text-cyan-accent-container w-fit">
             <ShieldCheck size={15} aria-hidden="true" />
             <span className="font-label text-label-md">Patient-Controlled Vault</span>
           </span>
           <h1 className="font-headline text-headline-lg text-on-primary text-balance">
-            Your medical history, encrypted and ready for every visit
+            Your medical history, organized and ready for every visit
           </h1>
           <p className="font-body text-body-lg text-primary-95 text-pretty">
             Upload lab reports, get instant Gemini AI summaries, and share time-limited read-only views with your care team.
           </p>
-        </div>
-
-        <div className="flex flex-col gap-gutter-sm pt-gutter-md border-t border-primary-container">
-          <div className="flex items-center gap-gutter-sm">
-            <Lock size={16} className="text-cyan-accent-container shrink-0" aria-hidden="true" />
-            <span className="font-body text-body-sm text-primary-95">
-              AES-256 encrypted storage · Zero third-party data sharing
-            </span>
-          </div>
         </div>
       </aside>
 
@@ -132,11 +123,11 @@ export default function AuthPage() {
                   <input
                     id="reg-name"
                     type="text"
-                    placeholder="Maya Lin"
+                    placeholder="Enter your full name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     required
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
                 </div>
               </label>
@@ -153,11 +144,11 @@ export default function AuthPage() {
                 <input
                   id="auth-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   required
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </div>
             </label>
@@ -173,12 +164,12 @@ export default function AuthPage() {
                 <input
                   id="auth-password"
                   type={showPw ? 'text' : 'password'}
-                  placeholder={isSignup ? 'At least 6 characters' : 'Your password'}
+                  placeholder={isSignup ? 'Create a password (min. 6 characters)' : 'Enter your password'}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   minLength={isSignup ? 6 : undefined}
                   required
-                  className="w-full pl-10 pr-10 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full pl-10 pr-10 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline/80 font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -212,14 +203,6 @@ export default function AuthPage() {
               )}
             </button>
           </form>
-
-          {/* Security Trust Indicator */}
-          <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-center gap-gutter-xs text-on-surface-variant">
-            <ShieldCheck size={16} className="text-tertiary shrink-0" aria-hidden="true" />
-            <span className="font-body text-body-sm">
-              HIPAA-aligned encryption · Protected session
-            </span>
-          </div>
         </div>
       </main>
     </div>
