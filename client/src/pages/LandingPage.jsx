@@ -1,162 +1,320 @@
-import { useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Shield, Upload, Brain, Share2, AlertTriangle, CheckCircle, ArrowRight, Lock, Zap, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Sparkles, ArrowRight, QrCode, FileUp,
+  AlertTriangle, Search, Lock
+} from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
+import heroImage from '../assets/hero-telehealth.jpg';
 
-const features = [
-  { icon: Upload,        color: '#0891b2', title: 'Smart Upload',         desc: 'Upload PDFs, X-rays, prescriptions. AI auto-classifies and extracts key data instantly.' },
-  { icon: Brain,         color: '#818cf8', title: 'AI Summarization',     desc: "Gemini AI reads your reports and explains them in plain language you can actually understand." },
-  { icon: Share2,        color: '#34d399', title: 'Secure Sharing',       desc: 'Generate QR codes and time-limited links. Share records with doctors in seconds.' },
-  { icon: AlertTriangle, color: '#f87171', title: 'Emergency Access',     desc: 'Emergency profile with blood group, allergies, and medications always accessible.' },
-  { icon: Zap,           color: '#fbbf24', title: 'Instant Search',       desc: 'Find any record instantly. Filter by category, date, doctor, or keyword.' },
-  { icon: Lock,          color: '#a78bfa', title: 'Privacy First',        desc: 'JWT-secured accounts, encrypted storage, role-based access. Your data, your control.' },
-];
-
-const stats = [
-  { value: '100%', label: 'Patient Controlled' },
-  { value: 'AI',   label: 'Powered Analysis' },
-  { value: '∞',    label: 'Record Storage' },
-  { value: '24/7', label: 'Access Anywhere' },
+const TRUST_STATS = [
+  { value: '100%', label: 'Patient Controlled', colorClass: 'text-primary tabular-nums' },
+  { value: 'AI Powered', label: 'Gemini Analysis', colorClass: 'text-ai-indigo' },
+  { value: '∞', label: 'Record Storage', colorClass: 'text-primary' },
+  { value: '24/7', label: 'Access Anywhere', colorClass: 'text-tertiary tabular-nums' },
 ];
 
 export default function LandingPage() {
   const navigate = useNavigate();
 
   return (
-    <div style={{ minHeight: '100vh' }} className="hero-bg">
-      {/* Navbar */}
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(2,8,23,0.8)', backdropFilter: 'blur(20px)',
-        borderBottom: '1px solid rgba(51,65,85,0.3)',
-        padding: '0 1.5rem', height: 64, display: 'flex', alignItems: 'center',
-      }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', width:'100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#0891b2,#0e7490)', display:'flex',alignItems:'center',justifyContent:'center' }}>
-              <Shield size={18} color="white" />
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+      {/* Clean Sticky Top Navbar */}
+      <header className="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+        <div className="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+          <a
+            href="#top"
+            className="flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            <BrandLogo />
+          </a>
+
+          <div className="flex items-center gap-gutter-lg">
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-lg">
+              <a
+                href="#features"
+                className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              >
+                Features
+              </a>
+              <a
+                href="#security"
+                className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              >
+                Security
+              </a>
+              <a
+                href="#sharing"
+                className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              >
+                Doctor Sharing
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-gutter-sm shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/auth')}
+                className="font-label text-label-md text-on-surface hover:text-primary px-gutter-sm py-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0 transition-colors duration-state-change"
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/auth?mode=register')}
+                className="inline-flex items-center justify-center px-gutter-md py-2 rounded-full bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change shrink-0"
+              >
+                <span className="font-label text-label-md">Get Started</span>
+              </button>
             </div>
-            <span style={{ fontWeight: 800, fontSize: '1.15rem', color: '#e2e8f0' }}>
-              Health<span className="gradient-text">Vault</span>
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button onClick={() => navigate('/auth')} className="btn-secondary">Sign In</button>
-            <button onClick={() => navigate('/auth?mode=register')} className="btn-primary">Get Started <ArrowRight size={15} /></button>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero */}
-      <section style={{ maxWidth: 1200, margin: '0 auto', padding: '5rem 1.5rem 4rem', textAlign: 'center' }}>
-        <motion.div initial={{ opacity:0, y:30 }} animate={{ opacity:1, y:0 }} transition={{ duration: 0.6 }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            background: 'rgba(8,145,178,0.1)', border: '1px solid rgba(8,145,178,0.3)',
-            borderRadius: 999, padding: '0.35rem 1rem', fontSize: '0.78rem', fontWeight: 600,
-            color: '#22d3ee', marginBottom: '1.75rem',
-          }}>
-            <Zap size={13} /> AI-Powered Health Record Management
-          </div>
+      <main id="top" className="flex-1">
+        {/* Framed Split Hero */}
+        <section className="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg pt-gutter-lg pb-section">
+          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden border border-outline-variant bg-primary">
+            {/* Left Clinical Teal Panel */}
+            <div className="lg:col-span-7 px-gutter-lg md:px-section py-section flex flex-col justify-center items-start gap-gutter-lg">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-20 text-cyan-accent-container">
+                <Sparkles size={14} aria-hidden="true" />
+                <span className="font-label text-label-md">Powered by Google Gemini AI</span>
+              </span>
 
-          <h1 style={{ fontSize: 'clamp(2.5rem, 6vw, 4rem)', fontWeight: 900, lineHeight: 1.1, marginBottom: '1.25rem', color: '#f1f5f9' }}>
-            Your Medical History,{' '}
-            <span className="gradient-text">Always Accessible</span>
-          </h1>
+              <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-on-primary text-balance max-w-xl">
+                Your Medical History, Always Accessible
+              </h1>
 
-          <p style={{ fontSize: 'clamp(1rem, 2.5vw, 1.2rem)', color: '#64748b', maxWidth: 580, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
-            Store, organize, and share all your medical records securely. Let AI summarize your reports, detect drug interactions, and give doctors instant access when it matters most.
-          </p>
+              <p className="font-body text-body-lg text-primary-95 max-w-lg text-pretty">
+                Store lab results, prescriptions, and imaging in one patient-controlled vault. Understand every report with Gemini AI and share securely with any doctor via QR code.
+              </p>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button onClick={() => navigate('/auth?mode=register')} className="btn-primary" style={{ fontSize: '1rem', padding: '0.8rem 2rem' }}>
-              Start for Free <ArrowRight size={18} />
-            </button>
-            <button onClick={() => navigate('/auth')} className="btn-secondary" style={{ fontSize: '1rem', padding: '0.8rem 2rem' }}>
-              Sign In
-            </button>
-          </div>
-        </motion.div>
-
-        {/* Stats */}
-        <motion.div
-          initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.4, duration:0.5 }}
-          style={{ display:'flex', justifyContent:'center', gap:'2rem', marginTop:'4rem', flexWrap:'wrap' }}
-        >
-          {stats.map(({ value, label }) => (
-            <div key={label} style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem', fontWeight: 900, color: '#22d3ee' }}>{value}</div>
-              <div style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 500 }}>{label}</div>
+              <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth?mode=register')}
+                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-3 rounded-full bg-cyan-accent-container text-on-cyan-accent-container hover:bg-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change"
+                >
+                  <span className="font-label text-label-lg">Create Free Vault</span>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth')}
+                  className="inline-flex items-center justify-center px-gutter-lg py-3 rounded-full bg-primary-20 text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change"
+                >
+                  <span className="font-label text-label-lg">Sign In</span>
+                </button>
+              </div>
             </div>
-          ))}
-        </motion.div>
-      </section>
 
-      {/* Features */}
-      <section style={{ maxWidth: 1200, margin: '0 auto', padding: '2rem 1.5rem 5rem' }}>
-        <motion.div initial={{ opacity:0, y:20 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:0.5 }}>
-          <h2 style={{ textAlign:'center', fontSize:'clamp(1.75rem,4vw,2.5rem)', fontWeight:800, color:'#f1f5f9', marginBottom:'0.75rem' }}>
-            Everything you need
-          </h2>
-          <p style={{ textAlign:'center', color:'#64748b', marginBottom:'3rem' }}>
-            From smart uploads to emergency access — HealthVault has you covered.
-          </p>
-
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))', gap:'1.25rem' }}>
-            {features.map(({ icon: Icon, color, title, desc }, i) => (
-              <motion.div
-                key={title}
-                initial={{ opacity:0, y:20 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }}
-                transition={{ delay: i*0.08, duration:0.4 }}
-                className="glass card-hover"
-                style={{ padding:'1.5rem' }}
-              >
-                <div style={{
-                  width:44,height:44,borderRadius:12,marginBottom:'1rem',
-                  background:`rgba(${hexToRgb(color)},0.12)`,border:`1px solid rgba(${hexToRgb(color)},0.25)`,
-                  display:'flex',alignItems:'center',justifyContent:'center',
-                }}>
-                  <Icon size={22} color={color} />
+            {/* Right Lifestyle Photo + Floating Verified Card */}
+            <div className="lg:col-span-5 min-h-[320px] lg:min-h-[480px] relative bg-primary-20">
+              <img
+                src={heroImage}
+                alt="Hand holding a smartphone displaying a doctor consultation"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-4 left-4 right-4 bg-surface-container-lowest/95 border border-outline-variant rounded-lg p-gutter-md flex items-center justify-between gap-gutter-sm shadow-lg">
+                <div className="flex items-center gap-gutter-sm min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-tertiary-95 text-tertiary-20 flex items-center justify-center shrink-0">
+                    <QrCode size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-label text-label-md text-on-surface truncate">
+                      Instant Doctor Share
+                    </p>
+                    <p className="font-body text-body-sm text-on-surface-variant truncate">
+                      Read-only · Auto-expires in 24h
+                    </p>
+                  </div>
                 </div>
-                <h3 style={{ fontSize:'1rem',fontWeight:700,color:'#e2e8f0',marginBottom:'0.4rem' }}>{title}</h3>
-                <p style={{ fontSize:'0.85rem',color:'#64748b',lineHeight:1.6 }}>{desc}</p>
-              </motion.div>
-            ))}
+                <span className="px-2.5 py-0.5 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm shrink-0">
+                  Active
+                </span>
+              </div>
+            </div>
           </div>
-        </motion.div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section style={{ padding:'3rem 1.5rem 5rem', textAlign:'center' }}>
-        <motion.div
-          initial={{ opacity:0, scale:0.95 }} whileInView={{ opacity:1, scale:1 }} viewport={{ once:true }}
-          className="glass"
-          style={{ maxWidth:600,margin:'0 auto',padding:'3rem 2rem',background:'rgba(8,145,178,0.06)',border:'1px solid rgba(8,145,178,0.25)' }}
-        >
-          <Shield size={42} color="#0891b2" style={{ marginBottom:'1rem' }} />
-          <h2 style={{ fontSize:'1.75rem',fontWeight:800,color:'#f1f5f9',marginBottom:'0.75rem' }}>
-            Take control of your health records
-          </h2>
-          <p style={{ color:'#64748b',marginBottom:'2rem',lineHeight:1.6 }}>
-            Join thousands of patients who trust HealthVault to keep their medical history organized, secure, and always accessible.
-          </p>
-          <button onClick={() => navigate('/auth?mode=register')} className="btn-primary" style={{ fontSize:'1rem',padding:'0.875rem 2.5rem' }}>
-            Create Free Account <ArrowRight size={18} />
-          </button>
-        </motion.div>
-      </section>
+        {/* Centered Statement & Trust Stats */}
+        <section className="bg-surface-container-lowest border-y border-outline-variant py-section">
+          <div className="max-w-5xl mx-auto px-gutter-md md:px-gutter-lg flex flex-col items-center text-center gap-gutter-xl">
+            <h2 className="font-headline text-headline-lg text-on-surface text-balance max-w-2xl">
+              Taking control of your health records, simplified for every visit
+            </h2>
+
+            <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-gutter-lg pt-gutter-lg border-t border-outline-variant">
+              {TRUST_STATS.map((stat) => (
+                <div key={stat.label} className="flex flex-col items-center gap-gutter-xs">
+                  <span className={`font-headline text-headline-lg ${stat.colorClass}`}>
+                    {stat.value}
+                  </span>
+                  <span className="font-body text-body-md text-on-surface-variant">
+                    {stat.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6-Card Feature Bento Grid */}
+        <section id="features" className="bg-surface-container-low py-section">
+          <div className="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg flex flex-col gap-gutter-xl">
+            <div className="max-w-2xl flex flex-col gap-gutter-sm">
+              <h2 className="font-headline text-headline-lg text-on-surface text-balance">
+                Built for patients, trusted in the clinic
+              </h2>
+              <p className="font-body text-body-lg text-on-surface-variant text-pretty">
+                Organize decades of medical history, translate complex labs into plain English, and share safely with clinicians.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-lg items-stretch">
+              {/* 1. Smart Upload */}
+              <article className="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+                <div className="flex flex-col gap-gutter-sm">
+                  <span className="w-11 h-11 rounded-full bg-primary-95 text-primary flex items-center justify-center">
+                    <FileUp size={20} aria-hidden="true" />
+                  </span>
+                  <h3 className="font-headline text-headline-sm text-on-surface">Smart Upload</h3>
+                  <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                    Drag and drop PDFs, lab reports, or high-res imaging up to 20MB. HealthVault automatically detects categories and extracts visit dates.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+                  {['PDF', 'JPG / PNG', 'WEBP'].map((fmt) => (
+                    <span
+                      key={fmt}
+                      className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm"
+                    >
+                      {fmt}
+                    </span>
+                  ))}
+                </div>
+              </article>
+
+              {/* 2. AI Summarization (Google Gemini) */}
+              <article className="lg:col-span-7 bg-ai-indigo-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+                <div className="flex flex-col gap-gutter-sm">
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <span className="w-11 h-11 rounded-full bg-surface-container-lowest text-ai-indigo flex items-center justify-center">
+                      <Sparkles size={20} aria-hidden="true" />
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-ai-indigo text-on-ai-indigo font-label text-label-sm">
+                      Google Gemini
+                    </span>
+                  </div>
+                  <h3 className="font-headline text-headline-sm text-on-ai-indigo-container">
+                    AI Summarization
+                  </h3>
+                  <p className="font-body text-body-md text-on-ai-indigo-container text-pretty max-w-prose">
+                    Turn dense pathology reports and discharge summaries into clear, plain-language takeaways with automatic medical #tags and trend insights.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-gutter-xs">
+                  {['#lipid-panel', '#vitamin-d', '#cardiology'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-3 py-1 rounded-full bg-surface-container-lowest text-on-ai-indigo-container font-label text-label-sm"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </article>
+
+              {/* 3. Secure QR Sharing */}
+              <article
+                id="sharing"
+                className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm h-full"
+              >
+                <span className="w-11 h-11 rounded-full bg-primary-95 text-primary flex items-center justify-center">
+                  <QrCode size={20} aria-hidden="true" />
+                </span>
+                <h3 className="font-headline text-headline-sm text-on-surface">Secure QR Sharing</h3>
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                  Generate a zero-login, read-only doctor view with a scannable QR code and selectable 1h to 72h expiry windows.
+                </p>
+              </article>
+
+              {/* 4. Emergency Access */}
+              <article className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm h-full">
+                <span className="w-11 h-11 rounded-full bg-error-container text-on-error-container flex items-center justify-center">
+                  <AlertTriangle size={20} aria-hidden="true" />
+                </span>
+                <h3 className="font-headline text-headline-sm text-on-surface">Emergency Access</h3>
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                  Surface blood group, severe allergies, active medications, and emergency contacts first when every second counts.
+                </p>
+              </article>
+
+              {/* 5. Instant Search */}
+              <article className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm h-full">
+                <span className="w-11 h-11 rounded-full bg-cyan-accent-container text-on-cyan-accent-container flex items-center justify-center">
+                  <Search size={20} aria-hidden="true" />
+                </span>
+                <h3 className="font-headline text-headline-sm text-on-surface">Instant Search</h3>
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                  Filter across 10 clinical categories or search instantly by record title, doctor, hospital, diagnosis, or AI tag.
+                </p>
+              </article>
+
+              {/* 6. Privacy First */}
+              <article
+                id="security"
+                className="lg:col-span-12 bg-primary text-on-primary rounded-xl p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg"
+              >
+                <div className="flex items-start gap-gutter-md">
+                  <span className="w-11 h-11 shrink-0 rounded-full bg-primary-20 text-cyan-accent-container flex items-center justify-center">
+                    <Lock size={20} aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h3 className="font-headline text-headline-sm text-on-primary">Privacy First</h3>
+                    <p className="font-body text-body-md text-primary-95 max-w-prose text-pretty">
+                      Your health records belong strictly to you. Encrypted at rest, never sold, and shared only when you explicitly issue a revocable token.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth?mode=register')}
+                  className="inline-flex items-center justify-center px-gutter-lg py-3 rounded-full bg-cyan-accent-container text-on-cyan-accent-container hover:bg-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change shrink-0"
+                >
+                  <span className="font-label text-label-lg">Start Your Vault</span>
+                </button>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
 
       {/* Footer */}
-      <footer style={{ borderTop:'1px solid rgba(51,65,85,0.3)',padding:'1.5rem',textAlign:'center' }}>
-        <p style={{ fontSize:'0.8rem',color:'#334155' }}>
-          © 2025 HealthVault · Built with ❤️ for better healthcare
-        </p>
+      <footer className="bg-surface-container-lowest border-t border-outline-variant py-gutter-lg">
+        <div className="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm">
+            <BrandLogo size="sm" />
+            <span className="font-body text-body-sm text-on-surface-variant">
+              · Patient-Controlled Medical Records
+            </span>
+          </div>
+          <div className="flex items-center gap-gutter-lg">
+            <a
+              href="#security"
+              className="font-body text-body-sm text-on-surface-variant hover:text-on-surface"
+            >
+              Encryption
+            </a>
+            <a
+              href="#features"
+              className="font-body text-body-sm text-on-surface-variant hover:text-on-surface"
+            >
+              Privacy Policy
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );
-}
-
-function hexToRgb(hex) {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '148, 163, 184';
 }

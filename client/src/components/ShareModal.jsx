@@ -1,22 +1,45 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Share2, Clock, Link2, QrCode, Copy, Check, Loader, Shield } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, QrCode, Copy, Check, Loader2, ShieldCheck, Clock } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
-export default function ShareModal({ records, onClose }) {
-  const [step, setStep] = useState('config'); // config | result
-  const [shareAll, setShareAll] = useState(true);
-  const [selectedIds, setSelectedIds] = useState([]);
+const EXPIRY_OPTIONS = [1, 6, 24, 48, 72];
+
+export default function ShareModal({ records: propRecords, initialSelectedIds = [], onClose }) {
+  const [shareAll, setShareAll] = useState(initialSelectedIds.length === 0);
+  const [availableRecords, setAvailableRecords] = useState(propRecords || []);
+  const [selectedIds, setSelectedIds] = useState(initialSelectedIds);
   const [hours, setHours] = useState(24);
   const [maxUses, setMaxUses] = useState('');
   const [doctorNote, setDoctorNote] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingRecords, setLoadingRecords] = useState(false);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    if (!propRecords && !shareAll && availableRecords.length === 0) {
+      setLoadingRecords(true);
+      api
+        .get('/records?limit=50')
+        .then(({ data }) => setAvailableRecords(data.records || []))
+        .catch(() => {})
+        .finally(() => setLoadingRecords(false));
+    }
+  }, [propRecords, shareAll, availableRecords.length]);
+
+  const toggleRecord = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   const handleShare = async () => {
+    if (!shareAll && selectedIds.length === 0) {
+      toast.error('Please select at least one record to share');
+      return;
+    }
     setLoading(true);
     try {
       const { data } = await api.post('/share/create', {
@@ -27,7 +50,7 @@ export default function ShareModal({ records, onClose }) {
         doctorNote,
       });
       setResult(data);
-      setStep('result');
+      toast.success('Share link and QR code generated!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create share link');
     } finally {
@@ -36,130 +59,258 @@ export default function ShareModal({ records, onClose }) {
   };
 
   const copyLink = () => {
+    if (!result?.shareUrl) return;
     navigator.clipboard.writeText(result.shareUrl);
     setCopied(true);
-    toast.success('Link copied!');
+    toast.success('Share link copied!');
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        style={{
-          position: 'fixed', inset: 0, zIndex: 500,
-          background: 'rgba(2,8,23,0.85)', backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
-        }}
-        onClick={e => e.target === e.currentTarget && onClose()}
+    <div
+      className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-gutter-md overflow-y-auto"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-modal-title"
+        className="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl overflow-hidden flex flex-col my-auto"
       >
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          className="glass"
-          style={{ width: '100%', maxWidth: 480, padding: '1.75rem', position: 'relative' }}
-        >
-          <button onClick={onClose} style={{ position:'absolute',top:'1rem',right:'1rem',background:'none',border:'none',color:'#64748b',cursor:'pointer' }}>
-            <X size={20} />
+        {/* Modal Header */}
+        <header className="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm">
+            <span className="w-9 h-9 rounded-md bg-primary-95 text-primary flex items-center justify-center shrink-0">
+              <QrCode size={18} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="share-modal-title" className="font-headline text-title-lg text-on-surface">
+                Share Records with Doctor
+              </h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Generate a zero-login, time-limited read-only link
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Close modal"
+            onClick={onClose}
+            className="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change"
+          >
+            <X size={20} aria-hidden="true" />
           </button>
+        </header>
 
-          {step === 'config' && (
-            <>
-              <div style={{ display:'flex',alignItems:'center',gap:'0.6rem',marginBottom:'1.5rem' }}>
-                <Share2 size={20} color="#0891b2" />
-                <h2 style={{ fontSize:'1.1rem',fontWeight:700,color:'#e2e8f0' }}>Share Records</h2>
-              </div>
-
-              {/* Share All / Selected */}
-              <div style={{ marginBottom:'1.25rem' }}>
-                <label style={{ fontSize:'0.8rem',color:'#94a3b8',marginBottom:'0.5rem',display:'block' }}>What to share</label>
-                <div style={{ display:'flex',gap:'0.5rem' }}>
-                  {['All Records','Selected Only'].map((opt, i) => (
-                    <button key={opt} onClick={() => setShareAll(i === 0)}
-                      style={{
-                        flex:1,padding:'0.6rem',borderRadius:8,border:'1px solid',fontSize:'0.82rem',fontWeight:500,cursor:'pointer',
-                        borderColor: (i===0) === shareAll ? '#0891b2' : 'rgba(51,65,85,0.5)',
-                        background: (i===0) === shareAll ? 'rgba(8,145,178,0.15)' : 'transparent',
-                        color: (i===0) === shareAll ? '#22d3ee' : '#64748b',
-                      }}>{opt}</button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Expiry */}
-              <div style={{ marginBottom:'1rem' }}>
-                <label style={{ fontSize:'0.8rem',color:'#94a3b8',marginBottom:'0.5rem',display:'block' }}>
-                  <Clock size={12} style={{display:'inline',marginRight:4}} />Link expires in
-                </label>
-                <div style={{ display:'flex',gap:'0.5rem',flexWrap:'wrap' }}>
-                  {[1,6,24,48,72].map(h => (
-                    <button key={h} onClick={() => setHours(h)}
-                      style={{
-                        padding:'0.4rem 0.75rem',borderRadius:6,border:'1px solid',fontSize:'0.78rem',cursor:'pointer',
-                        borderColor: hours===h ? '#0891b2' : 'rgba(51,65,85,0.5)',
-                        background: hours===h ? 'rgba(8,145,178,0.15)' : 'transparent',
-                        color: hours===h ? '#22d3ee' : '#64748b',
-                      }}>{h}h</button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Note */}
-              <div style={{ marginBottom:'1.5rem' }}>
-                <label style={{ fontSize:'0.8rem',color:'#94a3b8',marginBottom:'0.5rem',display:'block' }}>Note for doctor (optional)</label>
-                <textarea
-                  value={doctorNote}
-                  onChange={e => setDoctorNote(e.target.value)}
-                  placeholder="e.g. Please review my recent reports..."
-                  className="input-field"
-                  rows={2}
-                  style={{ resize:'none',fontSize:'0.82rem' }}
-                />
-              </div>
-
-              <button onClick={handleShare} disabled={loading} className="btn-primary" style={{ width:'100%',justifyContent:'center' }}>
-                {loading ? <><Loader size={16} style={{animation:'spin 0.8s linear infinite'}} /> Generating...</> : <><QrCode size={16} /> Generate Link & QR Code</>}
-              </button>
-            </>
-          )}
-
-          {step === 'result' && result && (
-            <>
-              <div style={{ textAlign:'center',marginBottom:'1.5rem' }}>
-                <div style={{ width:44,height:44,borderRadius:'50%',background:'rgba(16,185,129,0.15)',border:'1px solid rgba(16,185,129,0.3)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 0.75rem' }}>
-                  <Shield size={20} color="#34d399" />
-                </div>
-                <h2 style={{ fontSize:'1.05rem',fontWeight:700,color:'#e2e8f0' }}>Share Link Created!</h2>
-                <p style={{ fontSize:'0.78rem',color:'#64748b',marginTop:'0.25rem' }}>Expires in {hours} hour{hours>1?'s':''}</p>
-              </div>
-
-              {/* QR Code */}
-              <div style={{ display:'flex',justifyContent:'center',marginBottom:'1.25rem' }}>
-                <div style={{ padding:'1rem',background:'white',borderRadius:12 }}>
-                  <QRCodeSVG value={result.shareUrl} size={160} />
-                </div>
-              </div>
-
-              {/* Link */}
-              <div style={{ display:'flex',gap:'0.5rem',marginBottom:'1.5rem' }}>
-                <div className="input-field" style={{ flex:1,fontSize:'0.75rem',color:'#64748b',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>
-                  {result.shareUrl}
-                </div>
-                <button onClick={copyLink} className="btn-primary" style={{ flexShrink:0,padding:'0.625rem 0.875rem' }}>
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
+        {/* Modal Body */}
+        <div className="p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
+          {/* Configuration Controls (7 cols) */}
+          <div className="md:col-span-7 flex flex-col gap-gutter-md">
+            {/* Scope Toggle: All Records vs Selected Only */}
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface">Records to Share</span>
+              <div className="grid grid-cols-2 p-1 rounded-lg bg-surface-container-low border border-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setShareAll(true)}
+                  className={`py-2 rounded-md font-label text-label-md transition-colors duration-state-change ${
+                    shareAll
+                      ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  All Records
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShareAll(false)}
+                  className={`py-2 rounded-md font-label text-label-md transition-colors duration-state-change ${
+                    !shareAll
+                      ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Selected Only {selectedIds.length > 0 ? `(${selectedIds.length})` : ''}
                 </button>
               </div>
+            </div>
 
-              <button onClick={onClose} className="btn-secondary" style={{ width:'100%',justifyContent:'center' }}>
-                Done
-              </button>
-            </>
-          )}
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+            {/* Record Picker if Selected Only */}
+            {!shareAll && (
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-on-surface-variant">
+                  Select records to include
+                </span>
+                <div className="max-h-36 overflow-y-auto border border-outline-variant rounded-lg bg-surface-container-low p-2 flex flex-col gap-1">
+                  {loadingRecords ? (
+                    <div className="py-4 flex justify-center">
+                      <Loader2 size={18} className="animate-spin text-primary" />
+                    </div>
+                  ) : availableRecords.length === 0 ? (
+                    <p className="font-body text-body-sm text-on-surface-variant text-center py-2">
+                      No records available to select.
+                    </p>
+                  ) : (
+                    availableRecords.map((rec) => {
+                      const checked = selectedIds.includes(rec._id);
+                      return (
+                        <label
+                          key={rec._id}
+                          className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-surface-container-lowest cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleRecord(rec._id)}
+                            className="rounded border-outline-variant text-primary focus:ring-primary"
+                          />
+                          <span className="font-body text-body-sm text-on-surface truncate flex-1">
+                            {rec.title}
+                          </span>
+                          <span className="font-label text-label-sm text-on-surface-variant shrink-0">
+                            {rec.category}
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Expiry Duration Pills */}
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-on-surface flex items-center gap-1">
+                <Clock size={14} className="text-on-surface-variant" aria-hidden="true" />
+                Link Expiry Duration
+              </span>
+              <div className="flex flex-wrap gap-gutter-xs">
+                {EXPIRY_OPTIONS.map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setHours(h)}
+                    className={`px-3 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ${
+                      hours === h
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary'
+                    }`}
+                  >
+                    {h}h
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Optional Max Uses */}
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-on-surface">
+                Max Views (optional)
+              </span>
+              <input
+                type="number"
+                min="1"
+                value={maxUses}
+                onChange={(e) => setMaxUses(e.target.value)}
+                placeholder="Unlimited until expiry"
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              />
+            </label>
+
+            {/* Optional Note for Doctor */}
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-on-surface">
+                Optional Note for Doctor
+              </span>
+              <textarea
+                rows={3}
+                value={doctorNote}
+                onChange={(e) => setDoctorNote(e.target.value)}
+                placeholder="e.g. Sharing my recent blood work ahead of Friday's consultation..."
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 resize-none"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={loading}
+              className="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-60 font-label text-label-lg transition-colors duration-state-change"
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <>
+                  <QrCode size={16} aria-hidden="true" />
+                  <span>{result ? 'Regenerate Link & QR' : 'Generate Link & QR Code'}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Scannable QR Code + Copyable Link Result (5 cols) */}
+          <div className="md:col-span-5 bg-surface-container-low border border-outline-variant rounded-xl p-gutter-md flex flex-col items-center text-center gap-gutter-md h-full justify-center">
+            {result ? (
+              <>
+                <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant">
+                  <QRCodeSVG value={result.shareUrl} size={156} />
+                </div>
+
+                <div className="w-full flex flex-col gap-gutter-xs">
+                  <span className="inline-flex items-center justify-center gap-1 font-mono text-mono-md text-tertiary tabular-nums">
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    Active · Expires in {hours}h
+                  </span>
+                  <div className="w-full px-2.5 py-2 rounded bg-surface-container-lowest border border-outline-variant font-mono text-mono-md text-on-surface truncate">
+                    {result.shareUrl}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  className="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-md transition-colors duration-state-change"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={16} aria-hidden="true" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={16} aria-hidden="true" />
+                      <span>Copy Share Link</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full inline-flex items-center justify-center px-gutter-md py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container font-label text-label-md transition-colors duration-state-change"
+                >
+                  Done
+                </button>
+              </>
+            ) : (
+              <div className="py-8 px-2 flex flex-col items-center gap-gutter-sm">
+                <span className="w-14 h-14 rounded-xl bg-primary-95 text-primary flex items-center justify-center">
+                  <QrCode size={28} aria-hidden="true" />
+                </span>
+                <h3 className="font-headline text-title-md text-on-surface">
+                  Ready to Share
+                </h3>
+                <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+                  Configure your access window and click <strong>Generate Link & QR Code</strong> to create a revocable clinical link.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

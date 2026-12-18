@@ -11,9 +11,16 @@ import EmergencyPage from './pages/EmergencyPage';
 import DoctorView from './pages/DoctorView';
 import TimelinePage from './pages/TimelinePage';
 
+const AppShell = ({ children }) => (
+  <div className="min-h-screen flex flex-col lg:flex-row bg-surface text-on-surface">
+    <Navbar />
+    {children}
+  </div>
+);
+
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth();
-  return user ? children : <Navigate to="/auth" replace />;
+  return user ? <AppShell>{children}</AppShell> : <Navigate to="/auth" replace />;
 };
 
 const PublicOnly = ({ children }) => {
@@ -22,10 +29,8 @@ const PublicOnly = ({ children }) => {
 };
 
 export default function App() {
-  const { user } = useAuth();
   return (
     <BrowserRouter>
-      {user && <Navbar />}
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<PublicOnly><AuthPage /></PublicOnly>} />

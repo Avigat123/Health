@@ -1,18 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  ArrowLeft, ExternalLink, Trash2, Sparkles, Share2, RefreshCw,
-  Calendar, Stethoscope, Building2, FileText, Tag, Loader, AlertTriangle
+  ArrowLeft, ExternalLink, Trash2, Sparkles, QrCode,
+  RefreshCw, FileText, Loader2
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import { CategoryBadge } from '../components/RecordCard';
 import ShareModal from '../components/ShareModal';
 
-// Detect image vs PDF from both saved fileType AND url/title extension (fallback for old records)
 const IMAGE_EXT = /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i;
-const PDF_EXT   = /\.pdf(\?.*)?$/i;
+const PDF_EXT = /\.pdf(\?.*)?$/i;
 
 const isImageFile = (record) =>
   record.fileType === 'image' ||
@@ -33,15 +31,19 @@ export default function RecordDetail() {
   const [deleting, setDeleting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
-  useEffect(() => { fetchRecord(); }, [id]);
-
-  const fetchRecord = async () => {
-    try {
-      const { data } = await api.get(`/records/${id}`);
-      setRecord(data);
-    } catch { toast.error('Record not found'); navigate('/records'); }
-    setLoading(false);
-  };
+  useEffect(() => {
+    const fetchRecord = async () => {
+      try {
+        const { data } = await api.get(`/records/${id}`);
+        setRecord(data);
+      } catch {
+        toast.error('Record not found');
+        navigate('/records');
+      }
+      setLoading(false);
+    };
+    fetchRecord();
+  }, [id, navigate]);
 
   const handleRegenerate = async () => {
     setRegenerating(true);
@@ -49,7 +51,9 @@ export default function RecordDetail() {
       const { data } = await api.post(`/records/${id}/regenerate-ai`);
       setRecord(data);
       toast.success('AI analysis refreshed!');
-    } catch { toast.error('Failed to regenerate'); }
+    } catch {
+      toast.error('Failed to regenerate');
+    }
     setRegenerating(false);
   };
 
@@ -60,143 +64,246 @@ export default function RecordDetail() {
       await api.delete(`/records/${id}`);
       toast.success('Record deleted');
       navigate('/records');
-    } catch { toast.error('Failed to delete'); setDeleting(false); }
+    } catch {
+      toast.error('Failed to delete');
+      setDeleting(false);
+    }
   };
 
-  if (loading) return (
-    <div className="page-container" style={{ display:'flex',alignItems:'center',justifyContent:'center' }}>
-      <div className="spinner" />
-    </div>
-  );
+  if (loading) {
+    return (
+      <main className="flex-1 flex items-center justify-center min-h-[60vh]">
+        <div className="spinner" />
+      </main>
+    );
+  }
 
   if (!record) return null;
 
-  const date = new Date(record.recordDate).toLocaleDateString('en-IN', { day:'numeric',month:'long',year:'numeric' });
+  const shortDate = new Date(record.recordDate).toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  });
+  const longDate = new Date(record.recordDate).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
   return (
-    <div className="page-container">
-      <div className="content-wrapper" style={{ paddingTop:'2rem', maxWidth:720 }}>
-        {/* Back */}
-        <motion.div initial={{ opacity:0,y:-10 }} animate={{ opacity:1,y:0 }} style={{ marginBottom:'1.5rem', display:'flex',alignItems:'center',gap:'0.75rem' }}>
-          <button onClick={() => navigate(-1)} className="btn-secondary" style={{ padding:'0.5rem' }}><ArrowLeft size={18} /></button>
-          <div style={{ flex:1,minWidth:0 }}>
-            <h1 style={{ fontSize:'1.2rem',fontWeight:800,color:'#f1f5f9',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{record.title}</h1>
-            <div style={{ display:'flex',alignItems:'center',gap:'0.5rem',marginTop:'0.2rem' }}>
+    <main className="flex-1 min-w-0 px-gutter-md md:px-gutter-xl py-gutter-lg pb-24 lg:pb-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+      {/* Contextual Detail Header */}
+      <header className="flex flex-col gap-gutter-md pb-gutter-md border-b border-outline-variant">
+        <Link
+          to="/records"
+          className="hidden lg:inline-flex items-center gap-gutter-xs font-label text-label-md text-primary hover:underline w-fit"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>Back to Records</span>
+        </Link>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs min-w-0">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
               <CategoryBadge category={record.category} />
-              <span style={{ fontSize:'0.75rem',color:'#475569' }}>{date}</span>
+              <span className="font-mono text-mono-md text-on-surface-variant tabular-nums">
+                {shortDate}
+              </span>
             </div>
+            <h1 className="font-headline text-headline-lg text-on-surface break-words">
+              {record.title}
+            </h1>
           </div>
-          <div style={{ display:'flex',gap:'0.5rem',flexShrink:0 }}>
-            <button onClick={() => setShareOpen(true)} className="btn-secondary" style={{ padding:'0.5rem 0.875rem' }}>
-              <Share2 size={15} /> Share
+
+          <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change"
+            >
+              <QrCode size={17} aria-hidden="true" />
+              <span className="font-label text-label-lg">Share</span>
             </button>
-            <button onClick={handleDelete} disabled={deleting} className="btn-danger" style={{ padding:'0.5rem' }}>
-              {deleting ? <Loader size={15} style={{animation:'spin 0.8s linear infinite'}} /> : <Trash2 size={15} />}
-            </button>
-          </div>
-        </motion.div>
-
-        {/* File preview */}
-        <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.1 }} className="glass" style={{ padding:'1.25rem',marginBottom:'1.25rem' }}>
-          <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'0.75rem' }}>
-            <span style={{ fontSize:'0.82rem',fontWeight:600,color:'#94a3b8' }}>Document</span>
-            <a href={record.fileUrl} target="_blank" rel="noreferrer" style={{ display:'flex',alignItems:'center',gap:'0.3rem',color:'#0891b2',fontSize:'0.78rem',textDecoration:'none' }}>
-              Open <ExternalLink size={12} />
-            </a>
-          </div>
-          {isImageFile(record) ? (
-            <img src={record.fileUrl} alt={record.title} style={{ maxWidth:'100%',borderRadius:10,border:'1px solid rgba(51,65,85,0.4)' }} />
-          ) : isPdfFile(record) ? (
-            <div style={{ display:'flex',alignItems:'center',gap:'0.75rem',padding:'1rem',background:'rgba(15,23,42,0.5)',borderRadius:10,border:'1px solid rgba(51,65,85,0.4)' }}>
-              <FileText size={24} color="#0891b2" />
-              <div>
-                <div style={{ fontSize:'0.875rem',fontWeight:600,color:'#e2e8f0' }}>{record.title}</div>
-                <div style={{ fontSize:'0.75rem',color:'#475569' }}>PDF Document</div>
-              </div>
-              <a href={record.fileUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ marginLeft:'auto',padding:'0.45rem 0.875rem',fontSize:'0.78rem' }}>
-                View PDF
-              </a>
-            </div>
-          ) : (
-            <div style={{ display:'flex',alignItems:'center',gap:'0.75rem',padding:'1rem',background:'rgba(15,23,42,0.5)',borderRadius:10,border:'1px solid rgba(51,65,85,0.4)' }}>
-              <FileText size={24} color="#0891b2" />
-              <div style={{ flex:1 }}>
-                <div style={{ fontSize:'0.875rem',fontWeight:600,color:'#e2e8f0' }}>{record.title}</div>
-                <div style={{ fontSize:'0.75rem',color:'#475569' }}>Medical Document</div>
-              </div>
-              <a href={record.fileUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ padding:'0.45rem 0.875rem',fontSize:'0.78rem' }}>
-                Open File
-              </a>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Details */}
-        <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.15 }} className="glass" style={{ padding:'1.25rem',marginBottom:'1.25rem' }}>
-          <h3 style={{ fontSize:'0.9rem',fontWeight:700,color:'#e2e8f0',marginBottom:'1rem' }}>Record Details</h3>
-          <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1rem' }}>
-            {[
-              { icon:Calendar, label:'Date', value:date },
-              { icon:Stethoscope, label:'Doctor', value:record.doctorName || '—' },
-              { icon:Building2, label:'Hospital', value:record.hospitalName || '—' },
-              { icon:FileText, label:'Diagnosis', value:record.diagnosis || '—' },
-            ].map(({ icon:Icon, label, value }) => (
-              <div key={label}>
-                <div style={{ display:'flex',alignItems:'center',gap:'0.35rem',fontSize:'0.72rem',color:'#475569',marginBottom:'0.25rem' }}>
-                  <Icon size={12} /> {label}
-                </div>
-                <div style={{ fontSize:'0.875rem',color:'#e2e8f0',fontWeight:500 }}>{value}</div>
-              </div>
-            ))}
-          </div>
-          {record.notes && (
-            <div style={{ marginTop:'1rem',padding:'0.75rem',background:'rgba(15,23,42,0.5)',borderRadius:8,borderLeft:'3px solid rgba(8,145,178,0.5)' }}>
-              <div style={{ fontSize:'0.72rem',color:'#475569',marginBottom:'0.25rem' }}>Notes</div>
-              <div style={{ fontSize:'0.85rem',color:'#94a3b8' }}>{record.notes}</div>
-            </div>
-          )}
-        </motion.div>
-
-        {/* AI Analysis */}
-        <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.2 }} className="glass" style={{ padding:'1.25rem',border:'1px solid rgba(129,140,248,0.2)' }}>
-          <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'1rem' }}>
-            <div style={{ display:'flex',alignItems:'center',gap:'0.5rem' }}>
-              <div style={{ width:28,height:28,borderRadius:8,background:'rgba(129,140,248,0.15)',display:'flex',alignItems:'center',justifyContent:'center' }}>
-                <Sparkles size={14} color="#818cf8" />
-              </div>
-              <h3 style={{ fontSize:'0.9rem',fontWeight:700,color:'#e2e8f0' }}>AI Analysis</h3>
-            </div>
-            <button onClick={handleRegenerate} disabled={regenerating} className="btn-secondary" style={{ fontSize:'0.75rem',padding:'0.35rem 0.75rem' }}>
-              {regenerating ? <Loader size={13} style={{animation:'spin 0.8s linear infinite'}} /> : <RefreshCw size={13} />}
-              Refresh
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-lowest text-error border border-error/40 hover:bg-error-container disabled:opacity-60 transition-colors duration-state-change"
+            >
+              {deleting ? (
+                <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 size={17} aria-hidden="true" />
+              )}
+              <span className="font-label text-label-lg">Delete</span>
             </button>
           </div>
+        </div>
+      </header>
 
-          {record.aiSummary ? (
-            <p style={{ fontSize:'0.875rem',color:'#94a3b8',lineHeight:1.7,marginBottom:'1rem' }}>{record.aiSummary}</p>
-          ) : (
-            <p style={{ fontSize:'0.82rem',color:'#475569',fontStyle:'italic',marginBottom:'1rem' }}>No AI summary available. Click Refresh to generate.</p>
-          )}
-
-          {record.aiTags?.length > 0 && (
-            <div>
-              <div style={{ display:'flex',alignItems:'center',gap:'0.35rem',fontSize:'0.72rem',color:'#475569',marginBottom:'0.5rem' }}>
-                <Tag size={11} /> Tags
+      {/* 12-Column Detail Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        {/* Left 7 cols: Gemini AI Analysis + Metadata Grid */}
+        <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+          {/* Highlighted Gemini AI Analysis Card */}
+          <section
+            aria-label="Gemini AI Analysis"
+            className="bg-ai-indigo-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-sm text-on-ai-indigo-container">
+                <Sparkles size={19} aria-hidden="true" />
+                <h2 className="font-headline text-title-lg">Gemini AI Analysis</h2>
               </div>
-              <div style={{ display:'flex',gap:'0.4rem',flexWrap:'wrap' }}>
-                {record.aiTags.map(t => (
-                  <span key={t} style={{ fontSize:'0.75rem',padding:'0.2rem 0.6rem',background:'rgba(71,85,105,0.3)',borderRadius:5,color:'#94a3b8',border:'1px solid rgba(71,85,105,0.4)' }}>
-                    #{t}
+              <button
+                type="button"
+                onClick={handleRegenerate}
+                disabled={regenerating}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-lowest text-ai-indigo hover:bg-surface-container-low disabled:opacity-60 font-label text-label-md transition-colors duration-state-change"
+              >
+                {regenerating ? (
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw size={14} aria-hidden="true" />
+                )}
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {record.aiSummary ? (
+              <p className="font-body text-body-md text-on-ai-indigo-container text-pretty">
+                {record.aiSummary}
+              </p>
+            ) : (
+              <p className="font-body text-body-md text-on-ai-indigo-container/80 italic">
+                No AI summary available yet. Click Refresh to generate one with Gemini AI.
+              </p>
+            )}
+
+            {record.aiTags?.length > 0 && (
+              <div className="flex flex-wrap gap-gutter-xs">
+                {record.aiTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-ai-indigo-container font-label text-label-sm"
+                  >
+                    #{tag}
                   </span>
                 ))}
               </div>
+            )}
+          </section>
+
+          {/* Record Details Metadata Grid */}
+          <section
+            aria-label="Record details"
+            className="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <h2 className="font-headline text-title-lg text-on-surface">Record Details</h2>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-0.5">
+                <dt className="font-label text-label-sm text-on-surface-variant">Record Date</dt>
+                <dd className="font-body text-body-md text-on-surface tabular-nums">{longDate}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="font-label text-label-sm text-on-surface-variant">Doctor</dt>
+                <dd className="font-body text-body-md text-on-surface">
+                  {record.doctorName || '—'}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="font-label text-label-sm text-on-surface-variant">
+                  Hospital / Clinic
+                </dt>
+                <dd className="font-body text-body-md text-on-surface">
+                  {record.hospitalName || '—'}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="font-label text-label-sm text-on-surface-variant">Diagnosis</dt>
+                <dd className="font-body text-body-md text-on-surface">
+                  {record.diagnosis || '—'}
+                </dd>
+              </div>
+              {record.notes && (
+                <div className="sm:col-span-2 flex flex-col gap-0.5 pt-gutter-sm border-t border-outline-variant">
+                  <dt className="font-label text-label-sm text-on-surface-variant">Notes</dt>
+                  <dd className="font-body text-body-md text-on-surface-variant text-pretty">
+                    {record.notes}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        </div>
+
+        {/* Right 5 cols: Document Preview Panel */}
+        <aside className="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <h2 className="font-headline text-title-lg text-on-surface">Document Preview</h2>
+            <a
+              href={record.fileUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline"
+            >
+              <span>Open</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </div>
+
+          {isImageFile(record) ? (
+            <div className="flex flex-col gap-gutter-sm">
+              <img
+                src={record.fileUrl}
+                alt={record.title}
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low object-contain max-h-[460px]"
+              />
+              <a
+                href={record.fileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 rounded bg-surface-container-low border border-outline-variant text-on-surface hover:border-primary font-label text-label-md transition-colors"
+              >
+                <ExternalLink size={15} aria-hidden="true" />
+                <span>Open Full Resolution</span>
+              </a>
+            </div>
+          ) : (
+            <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
+              <span className="w-14 h-14 rounded-xl bg-primary-95 text-primary flex items-center justify-center">
+                <FileText size={28} aria-hidden="true" />
+              </span>
+              <div className="flex flex-col gap-gutter-xs min-w-0 w-full">
+                <p className="font-label text-label-lg text-on-surface truncate">
+                  {record.title}
+                </p>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {isPdfFile(record) ? 'PDF Document · Encrypted cloud file' : 'Medical Document'}
+                </p>
+              </div>
+              <a
+                href={record.fileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-lg transition-colors duration-state-change"
+              >
+                <ExternalLink size={16} aria-hidden="true" />
+                <span>{isPdfFile(record) ? 'Open / View PDF' : 'Open File'}</span>
+              </a>
             </div>
           )}
-        </motion.div>
+        </aside>
       </div>
 
-      {shareOpen && <ShareModal onClose={() => setShareOpen(false)} />}
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-    </div>
+      {shareOpen && (
+        <ShareModal
+          records={[record]}
+          initialSelectedIds={[record._id]}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+    </main>
   );
 }

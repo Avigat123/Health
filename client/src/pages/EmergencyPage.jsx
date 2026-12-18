@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { AlertTriangle, Plus, Trash2, Save, Phone, User, Droplet, Pill, Loader, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertTriangle, ShieldCheck, Save, Plus, Trash2, Loader2, Sparkles
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
-const BLOOD_GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export default function EmergencyPage() {
   const { user, refreshUser } = useAuth();
@@ -16,170 +17,340 @@ export default function EmergencyPage() {
     emergencyContacts: user?.emergencyContacts || [],
   });
   const [saving, setSaving] = useState(false);
-  const [newContact, setNewContact] = useState({ name:'',phone:'',relation:'' });
+  const [newContact, setNewContact] = useState({ name: '', phone: '', relation: '' });
+  const [drugResult, setDrugResult] = useState('');
+  const [checkingDrugs, setCheckingDrugs] = useState(false);
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setSaving(true);
     try {
       await api.put('/auth/profile', {
         bloodGroup: form.bloodGroup,
-        allergies: form.allergies.split(',').map(a=>a.trim()).filter(Boolean),
-        currentMedications: form.currentMedications.split(',').map(m=>m.trim()).filter(Boolean),
+        allergies: form.allergies
+          .split(',')
+          .map((a) => a.trim())
+          .filter(Boolean),
+        currentMedications: form.currentMedications
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean),
         emergencyContacts: form.emergencyContacts,
       });
       await refreshUser();
       toast.success('Emergency profile saved!');
-    } catch { toast.error('Failed to save'); }
+    } catch {
+      toast.error('Failed to save');
+    }
     setSaving(false);
   };
 
   const addContact = () => {
-    if (!newContact.name || !newContact.phone) return toast.error('Name and phone required');
-    setForm(prev => ({ ...prev, emergencyContacts: [...prev.emergencyContacts, { ...newContact }] }));
-    setNewContact({ name:'',phone:'',relation:'' });
+    if (!newContact.name.trim() || !newContact.phone.trim()) {
+      return toast.error('Contact name and phone are required');
+    }
+    setForm((prev) => ({
+      ...prev,
+      emergencyContacts: [
+        ...prev.emergencyContacts,
+        {
+          name: newContact.name.trim(),
+          phone: newContact.phone.trim(),
+          relation: newContact.relation.trim() || 'Contact',
+        },
+      ],
+    }));
+    setNewContact({ name: '', phone: '', relation: '' });
   };
 
-  const removeContact = (i) => {
-    setForm(prev => ({ ...prev, emergencyContacts: prev.emergencyContacts.filter((_,idx)=>idx!==i) }));
+  const removeContact = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      emergencyContacts: prev.emergencyContacts.filter((_, i) => i !== idx),
+    }));
   };
 
-  // Emergency card preview
-  const allergiesList = form.allergies.split(',').map(a=>a.trim()).filter(Boolean);
-  const medsList = form.currentMedications.split(',').map(m=>m.trim()).filter(Boolean);
+  const checkInteractions = async () => {
+    if (medsList.length === 0) return toast.error('Add medications first to check interactions');
+    setCheckingDrugs(true);
+    try {
+      const { data } = await api.post('/ai/drug-check', { medications: medsList });
+      setDrugResult(data.result);
+    } catch {
+      toast.error('Drug interaction check unavailable');
+    }
+    setCheckingDrugs(false);
+  };
+
+  const allergiesList = form.allergies
+    .split(',')
+    .map((a) => a.trim())
+    .filter(Boolean);
+  const medsList = form.currentMedications
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
 
   return (
-    <div className="page-container">
-      <div className="content-wrapper" style={{ paddingTop:'2rem', maxWidth:760 }}>
-        <motion.div initial={{ opacity:0,y:-10 }} animate={{ opacity:1,y:0 }} style={{ marginBottom:'1.75rem' }}>
-          <div style={{ display:'flex',alignItems:'center',gap:'0.6rem',marginBottom:'0.35rem' }}>
-            <ShieldAlert size={22} color="#f87171" />
-            <h1 style={{ fontSize:'1.4rem',fontWeight:800,color:'#f1f5f9' }}>Emergency Profile</h1>
-          </div>
-          <p style={{ color:'#64748b',fontSize:'0.82rem' }}>Critical information for emergency responders and doctors</p>
-        </motion.div>
+    <main className="flex-1 min-w-0 px-gutter-md md:px-gutter-xl py-gutter-lg pb-24 lg:pb-gutter-xl max-w-6xl w-full mx-auto flex flex-col gap-gutter-lg">
+      <header className="flex flex-col gap-gutter-xs">
+        <h1 className="font-headline text-headline-lg text-on-surface">
+          Emergency Medical Profile
+        </h1>
+        <p className="font-body text-body-md text-on-surface-variant">
+          Pinned to the top of every shared doctor view for immediate clinical safety.
+        </p>
+      </header>
 
-        {/* Emergency Card Preview */}
-        <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.1 }}
-          className="emergency-card" style={{ padding:'1.5rem',marginBottom:'1.5rem' }}>
-          <div style={{ display:'flex',alignItems:'center',gap:'0.5rem',marginBottom:'1rem',color:'#f87171',fontWeight:700,fontSize:'0.875rem' }}>
-            <AlertTriangle size={16} /> EMERGENCY MEDICAL CARD
-          </div>
-          <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:'1rem' }}>
+      {/* High-Visibility Medical Alert Card */}
+      <section
+        aria-label="Critical medical summary"
+        className="bg-error-container border border-error/40 rounded-xl p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-error/20">
+          <div className="flex items-center gap-gutter-sm">
+            <span className="w-11 h-11 rounded-md bg-error text-on-error flex items-center justify-center shrink-0">
+              <AlertTriangle size={20} aria-hidden="true" />
+            </span>
             <div>
-              <div style={{ display:'flex',alignItems:'center',gap:'0.35rem',fontSize:'0.7rem',color:'#64748b',marginBottom:'0.25rem' }}>
-                <Droplet size={11} /> Blood Group
-              </div>
-              <div style={{ fontSize:'1.5rem',fontWeight:900,color: form.bloodGroup ? '#f87171' : '#334155' }}>
-                {form.bloodGroup || '—'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize:'0.7rem',color:'#64748b',marginBottom:'0.25rem' }}>Allergies</div>
-              <div style={{ fontSize:'0.82rem',color: allergiesList.length ? '#fb923c' : '#334155' }}>
-                {allergiesList.length ? allergiesList.join(', ') : 'None listed'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize:'0.7rem',color:'#64748b',marginBottom:'0.25rem' }}>Current Medications</div>
-              <div style={{ fontSize:'0.82rem',color: medsList.length ? '#fbbf24' : '#334155' }}>
-                {medsList.length ? medsList.join(', ') : 'None listed'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize:'0.7rem',color:'#64748b',marginBottom:'0.25rem' }}>Patient</div>
-              <div style={{ fontSize:'0.875rem',fontWeight:600,color:'#e2e8f0' }}>{user?.name}</div>
+              <h2 className="font-headline text-headline-sm text-on-error-container">
+                {user?.name || 'Patient'} · Emergency Card
+              </h2>
+              <p className="font-body text-body-sm text-on-error-container">
+                Verified Patient Profile · {form.emergencyContacts.length} Emergency Contact
+                {form.emergencyContacts.length === 1 ? '' : 's'}
+              </p>
             </div>
           </div>
-        </motion.div>
 
-        <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.25rem' }} className="emergency-grid">
-          {/* Blood Group */}
-          <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.2 }} className="glass" style={{ padding:'1.25rem' }}>
-            <label style={{ fontSize:'0.82rem',fontWeight:600,color:'#94a3b8',marginBottom:'0.75rem',display:'flex',alignItems:'center',gap:'0.35rem' }}>
-              <Droplet size={13} color="#f87171" /> Blood Group
-            </label>
-            <div style={{ display:'flex',gap:'0.5rem',flexWrap:'wrap' }}>
-              {BLOOD_GROUPS.map(bg => (
-                <button key={bg} onClick={() => setForm({...form,bloodGroup:bg})} style={{
-                  padding:'0.4rem 0.75rem',borderRadius:7,border:'1px solid',fontSize:'0.82rem',fontWeight:700,cursor:'pointer',
-                  borderColor: form.bloodGroup===bg ? '#f87171' : 'rgba(51,65,85,0.4)',
-                  background: form.bloodGroup===bg ? 'rgba(239,68,68,0.15)' : 'transparent',
-                  color: form.bloodGroup===bg ? '#f87171' : '#64748b',
-                }}>{bg}</button>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Allergies */}
-          <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.25 }} className="glass" style={{ padding:'1.25rem' }}>
-            <label style={{ fontSize:'0.82rem',fontWeight:600,color:'#94a3b8',marginBottom:'0.5rem',display:'flex',alignItems:'center',gap:'0.35rem' }}>
-              <AlertTriangle size={13} color="#fb923c" /> Allergies
-            </label>
-            <textarea
-              className="input-field" rows={2} style={{ resize:'none',fontSize:'0.82rem' }}
-              placeholder="Penicillin, Pollen, Shellfish..."
-              value={form.allergies}
-              onChange={e => setForm({...form,allergies:e.target.value})}
-            />
-            <p style={{ fontSize:'0.7rem',color:'#475569',marginTop:'0.3rem' }}>Separate with commas</p>
-          </motion.div>
-
-          {/* Medications */}
-          <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.3 }} className="glass" style={{ padding:'1.25rem',gridColumn:'span 2' }}>
-            <label style={{ fontSize:'0.82rem',fontWeight:600,color:'#94a3b8',marginBottom:'0.5rem',display:'flex',alignItems:'center',gap:'0.35rem' }}>
-              <Pill size={13} color="#fbbf24" /> Current Medications
-            </label>
-            <textarea
-              className="input-field" rows={2} style={{ resize:'none',fontSize:'0.82rem' }}
-              placeholder="Metformin 500mg, Aspirin 75mg..."
-              value={form.currentMedications}
-              onChange={e => setForm({...form,currentMedications:e.target.value})}
-            />
-            <p style={{ fontSize:'0.7rem',color:'#475569',marginTop:'0.3rem' }}>Separate with commas</p>
-          </motion.div>
+          <div className="px-4 py-2 rounded-lg bg-error text-on-error flex items-center gap-gutter-xs">
+            <span className="font-label text-label-md">Blood Group:</span>
+            <span className="font-headline text-title-lg">{form.bloodGroup || '—'}</span>
+          </div>
         </div>
 
-        {/* Emergency Contacts */}
-        <motion.div initial={{ opacity:0,y:20 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.35 }} className="glass" style={{ padding:'1.25rem',marginTop:'1.25rem' }}>
-          <h3 style={{ fontSize:'0.9rem',fontWeight:700,color:'#e2e8f0',marginBottom:'1rem',display:'flex',alignItems:'center',gap:'0.4rem' }}>
-            <Phone size={15} color="#0891b2" /> Emergency Contacts
-          </h3>
-
-          {form.emergencyContacts.map((c,i) => (
-            <div key={i} style={{ display:'flex',alignItems:'center',gap:'0.75rem',padding:'0.75rem',background:'rgba(15,23,42,0.5)',borderRadius:8,marginBottom:'0.5rem' }}>
-              <div style={{ width:34,height:34,borderRadius:'50%',background:'rgba(8,145,178,0.15)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0 }}>
-                <User size={16} color="#0891b2" />
-              </div>
-              <div style={{ flex:1 }}>
-                <div style={{ fontSize:'0.875rem',fontWeight:600,color:'#e2e8f0' }}>{c.name}</div>
-                <div style={{ fontSize:'0.75rem',color:'#64748b' }}>{c.phone} · {c.relation}</div>
-              </div>
-              <button onClick={() => removeContact(i)} style={{ background:'none',border:'none',color:'#475569',cursor:'pointer' }}>
-                <Trash2 size={15} />
-              </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          {/* Allergies */}
+          <div className="bg-surface-container-lowest rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-md text-error">Known Allergies</span>
+            <div className="flex flex-wrap gap-gutter-xs">
+              {allergiesList.length > 0 ? (
+                allergiesList.map((a, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md"
+                  >
+                    {a}
+                  </span>
+                ))
+              ) : (
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  None listed
+                </span>
+              )}
             </div>
-          ))}
+          </div>
 
-          {/* Add contact */}
-          <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr 1fr auto',gap:'0.5rem',marginTop:'0.75rem' }}>
-            {['name','phone','relation'].map(field => (
-              <input key={field} className="input-field" placeholder={field.charAt(0).toUpperCase()+field.slice(1)}
-                value={newContact[field]} onChange={e => setNewContact({...newContact,[field]:e.target.value})}
-                style={{ fontSize:'0.8rem' }} />
-            ))}
-            <button onClick={addContact} className="btn-primary" style={{ padding:'0.625rem 0.875rem' }}>
-              <Plus size={16} />
+          {/* Current Medications + Drug Interaction Check */}
+          <div className="bg-surface-container-lowest rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between gap-gutter-xs flex-wrap">
+              <span className="font-label text-label-md text-on-surface">
+                Current Medications
+              </span>
+              {medsList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={checkInteractions}
+                  disabled={checkingDrugs}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-95 text-tertiary-20 hover:bg-primary-95 font-label text-label-sm transition-colors"
+                >
+                  {checkingDrugs ? (
+                    <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck size={13} aria-hidden="true" />
+                  )}
+                  <span>{checkingDrugs ? 'Checking...' : 'Check Interactions'}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-gutter-xs">
+              {medsList.length > 0 ? (
+                medsList.map((m, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-full bg-primary-95 text-primary-20 font-label text-label-md"
+                  >
+                    {m}
+                  </span>
+                ))
+              ) : (
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  None listed
+                </span>
+              )}
+            </div>
+
+            {drugResult && (
+              <div className="mt-1 p-2.5 rounded-lg bg-ai-indigo-container text-on-ai-indigo-container font-body text-body-sm flex items-start gap-2">
+                <Sparkles size={15} className="shrink-0 mt-0.5 text-ai-indigo" aria-hidden="true" />
+                <span>{drugResult}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Edit / Save Form */}
+      <form
+        onSubmit={handleSave}
+        className="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-lg"
+      >
+        <h2 className="font-headline text-title-lg text-on-surface">Update Emergency Details</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-on-surface">Blood Group</span>
+            <select
+              value={form.bloodGroup}
+              onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+            >
+              <option value="">Select Blood Group</option>
+              {BLOOD_GROUPS.map((bg) => (
+                <option key={bg} value={bg}>
+                  {bg}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="md:col-span-2 flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-on-surface">
+              Allergies (comma-separated)
+            </span>
+            <input
+              type="text"
+              placeholder="Penicillin (Severe), Shellfish..."
+              value={form.allergies}
+              onChange={(e) => setForm({ ...form, allergies: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+            />
+          </label>
+        </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="font-label text-label-md text-on-surface">
+            Current Medications (comma-separated)
+          </span>
+          <input
+            type="text"
+            placeholder="Vitamin D3 2000 IU, Cetirizine 10mg..."
+            value={form.currentMedications}
+            onChange={(e) => setForm({ ...form, currentMedications: e.target.value })}
+            className="w-full px-3.5 py-2.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          />
+        </label>
+
+        {/* Emergency Contacts */}
+        <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <h3 className="font-headline text-title-md text-on-surface">Emergency Contacts</h3>
+
+          {form.emergencyContacts.length > 0 && (
+            <div className="flex flex-col gap-gutter-xs">
+              {form.emergencyContacts.map((c, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-gutter-sm px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant"
+                >
+                  <div className="min-w-0">
+                    <p className="font-label text-label-md text-on-surface truncate">
+                      {c.name}{' '}
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        ({c.relation})
+                      </span>
+                    </p>
+                    <p className="font-mono text-mono-md text-on-surface-variant tabular-nums">
+                      {c.phone}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${c.name}`}
+                    onClick={() => removeContact(i)}
+                    className="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors shrink-0"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Add New Contact Row */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end pt-1">
+            <label className="md:col-span-4 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">
+                Contact Name
+              </span>
+              <input
+                type="text"
+                placeholder="David Lin"
+                value={newContact.name}
+                onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              />
+            </label>
+            <label className="md:col-span-3 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Relation</span>
+              <input
+                type="text"
+                placeholder="Spouse"
+                value={newContact.relation}
+                onChange={(e) => setNewContact({ ...newContact, relation: e.target.value })}
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              />
+            </label>
+            <label className="md:col-span-4 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Phone</span>
+              <input
+                type="tel"
+                placeholder="(415) 555-0192"
+                value={newContact.phone}
+                onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
+                className="w-full px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={addContact}
+              aria-label="Add emergency contact"
+              className="md:col-span-1 h-[42px] rounded bg-primary-95 text-primary hover:bg-primary hover:text-on-primary flex items-center justify-center transition-colors duration-state-change"
+            >
+              <Plus size={18} aria-hidden="true" />
             </button>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay:0.4 }} style={{ marginTop:'1.5rem' }}>
-          <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ width:'100%',justifyContent:'center',padding:'0.875rem' }}>
-            {saving ? <><Loader size={16} style={{animation:'spin 0.8s linear infinite'}} /> Saving...</> : <><Save size={16} /> Save Emergency Profile</>}
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-60 font-label text-label-lg transition-colors duration-state-change"
+          >
+            {saving ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <>
+                <Save size={16} aria-hidden="true" />
+                <span>Save Emergency Profile</span>
+              </>
+            )}
           </button>
-        </motion.div>
-      </div>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}.emergency-grid{grid-template-columns:1fr 1fr}@media(max-width:600px){.emergency-grid{grid-template-columns:1fr}}`}</style>
-    </div>
+        </div>
+      </form>
+    </main>
   );
 }

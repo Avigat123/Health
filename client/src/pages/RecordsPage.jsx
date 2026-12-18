@@ -1,133 +1,216 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Plus, SlidersHorizontal } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, Plus, QrCode, FolderSearch, SlidersHorizontal } from 'lucide-react';
 import api from '../services/api';
 import RecordCard from '../components/RecordCard';
 import ChatBot from '../components/ChatBot';
+import ShareModal from '../components/ShareModal';
 
-const CATEGORIES = ['All','Prescription','Blood Test','X-Ray','MRI/CT Scan','Vaccination','Allergy Record','Medical Certificate','ECG','Invoice','Other'];
+const CATEGORIES = [
+  'All',
+  'Prescription',
+  'Blood Test',
+  'X-Ray',
+  'MRI/CT Scan',
+  'Vaccination',
+  'Allergy Record',
+  'Medical Certificate',
+  'ECG',
+  'Invoice',
+  'Other',
+];
+
+const SORT_OPTIONS = [
+  { value: '-recordDate', label: 'Newest First' },
+  { value: 'recordDate', label: 'Oldest First' },
+  { value: '-createdAt', label: 'Recently Added' },
+];
 
 export default function RecordsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialCat = searchParams.get('category');
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(
+    initialCat && CATEGORIES.includes(initialCat) ? initialCat : 'All'
+  );
   const [sort, setSort] = useState('-recordDate');
   const [total, setTotal] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
+    const fetchRecords = async () => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ category, sort, limit: 50 });
+        if (search) params.set('search', search);
+        const { data } = await api.get(`/records?${params}`);
+        setRecords(data.records || []);
+        setTotal(data.total || 0);
+      } catch {
+        // Error toast handled globally or ignored
+      }
+      setLoading(false);
+    };
+
     const timer = setTimeout(fetchRecords, 300);
     return () => clearTimeout(timer);
   }, [search, category, sort]);
 
-  const fetchRecords = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ category, sort, limit: 50 });
-      if (search) params.set('search', search);
-      const { data } = await api.get(`/records?${params}`);
-      setRecords(data.records);
-      setTotal(data.total);
-    } catch {}
-    setLoading(false);
-  };
-
   return (
-    <div className="page-container">
-      <div className="content-wrapper" style={{ paddingTop:'2rem' }}>
-        {/* Header */}
-        <motion.div initial={{ opacity:0,y:-10 }} animate={{ opacity:1,y:0 }}
-          style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'1.75rem',flexWrap:'wrap',gap:'1rem' }}>
-          <div>
-            <h1 style={{ fontSize:'1.4rem',fontWeight:800,color:'#f1f5f9' }}>Medical Records</h1>
-            <p style={{ color:'#64748b',fontSize:'0.82rem' }}>{total} record{total!==1?'s':''} found</p>
-          </div>
-          <button onClick={() => navigate('/upload')} className="btn-primary">
-            <Plus size={16} /> Upload New
+    <main className="flex-1 min-w-0 px-gutter-md md:px-gutter-xl py-gutter-lg pb-24 lg:pb-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+      {/* Header */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <h1 className="font-headline text-headline-lg text-on-surface">Records Repository</h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Search and filter across{' '}
+            <span className="tabular-nums font-medium text-on-surface">{total}</span>{' '}
+            encrypted medical record{total === 1 ? '' : 's'}.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change"
+          >
+            <QrCode size={17} aria-hidden="true" />
+            <span className="font-label text-label-lg">Share Records</span>
           </button>
-        </motion.div>
 
-        {/* Filters */}
-        <motion.div initial={{ opacity:0,y:10 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.1 }}
-          className="glass" style={{ padding:'1rem 1.25rem',marginBottom:'1.5rem' }}>
-          {/* Search */}
-          <div style={{ position:'relative',marginBottom:'0.875rem' }}>
-            <Search size={16} style={{ position:'absolute',left:'0.875rem',top:'50%',transform:'translateY(-50%)',color:'#475569' }} />
-            <input
-              id="records-search"
-              className="input-field"
-              placeholder="Search by title, doctor, hospital, tags..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              style={{ paddingLeft:'2.5rem' }}
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/upload')}
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change"
+          >
+            <Plus size={17} aria-hidden="true" />
+            <span className="font-label text-label-lg">Upload Record</span>
+          </button>
+        </div>
+      </header>
 
-          {/* Category tabs */}
-          <div style={{ display:'flex',gap:'0.4rem',overflowX:'auto',paddingBottom:'0.25rem' }} className="no-scrollbar">
-            {CATEGORIES.map(c => (
-              <button key={c} onClick={() => setCategory(c)} style={{
-                padding:'0.35rem 0.75rem',borderRadius:6,border:'1px solid',fontSize:'0.75rem',fontWeight:500,
-                whiteSpace:'nowrap',cursor:'pointer',transition:'all 0.15s',
-                borderColor: category===c ? '#0891b2' : 'rgba(51,65,85,0.4)',
-                background: category===c ? 'rgba(8,145,178,0.15)' : 'transparent',
-                color: category===c ? '#22d3ee' : '#64748b',
-              }}>{c}</button>
-            ))}
-          </div>
+      {/* Search & Filter Controls */}
+      <section aria-label="Search and filter records" className="flex flex-col gap-gutter-md">
+        <label className="relative flex items-center w-full">
+          <Search
+            size={18}
+            className="text-on-surface-variant absolute left-3.5 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            id="records-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by title, doctor, hospital, diagnosis, or #tags..."
+            className="w-full pl-11 pr-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          />
+        </label>
 
-          {/* Sort */}
-          <div style={{ display:'flex',alignItems:'center',gap:'0.5rem',marginTop:'0.75rem' }}>
-            <SlidersHorizontal size={14} color="#475569" />
-            <span style={{ fontSize:'0.75rem',color:'#475569' }}>Sort:</span>
-            {[
-              { value:'-recordDate', label:'Newest First' },
-              { value:'recordDate', label:'Oldest First' },
-              { value:'-createdAt', label:'Recently Added' },
-            ].map(s => (
-              <button key={s.value} onClick={() => setSort(s.value)} style={{
-                padding:'0.3rem 0.6rem',borderRadius:5,border:'1px solid',fontSize:'0.72rem',cursor:'pointer',
-                borderColor: sort===s.value ? '#0891b2' : 'rgba(51,65,85,0.3)',
-                background: sort===s.value ? 'rgba(8,145,178,0.12)' : 'transparent',
-                color: sort===s.value ? '#22d3ee' : '#475569',
-              }}>{s.label}</button>
-            ))}
-          </div>
-        </motion.div>
+        {/* 10 Category Filter Pills + All */}
+        <div
+          className="flex flex-wrap items-center gap-gutter-xs"
+          role="group"
+          aria-label="Filter by medical category"
+        >
+          {CATEGORIES.map((c) => {
+            const active = category === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`px-3 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ${
+                  active
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary'
+                }`}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Records grid */}
-        {loading ? (
-          <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:'1rem' }}>
-            {[...Array(6)].map((_,i) => (
-              <div key={i} className="glass" style={{ padding:'1.25rem',height:140 }}>
-                <div style={{ display:'flex',gap:'0.875rem' }}>
-                  <div className="shimmer" style={{ width:42,height:42,borderRadius:10,flexShrink:0 }} />
-                  <div style={{ flex:1 }}>
-                    <div className="shimmer" style={{ height:14,width:'70%',marginBottom:'0.5rem' }} />
-                    <div className="shimmer" style={{ height:12,width:'50%',marginBottom:'0.5rem' }} />
-                    <div className="shimmer" style={{ height:12,width:'85%' }} />
-                  </div>
-                </div>
+        {/* Sort Controls */}
+        <div className="flex flex-wrap items-center gap-gutter-xs">
+          <span className="inline-flex items-center gap-1 font-label text-label-md text-on-surface-variant mr-1">
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            Sort:
+          </span>
+          {SORT_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setSort(opt.value)}
+              className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-state-change ${
+                sort === opt.value
+                  ? 'bg-primary-95 text-primary-20'
+                  : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Responsive Record Cards Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md h-36 flex flex-col justify-between"
+            >
+              <div className="flex justify-between">
+                <div className="shimmer h-5 w-24" />
+                <div className="shimmer h-4 w-20" />
               </div>
-            ))}
-          </div>
-        ) : records.length ? (
-          <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:'1rem' }}>
-            {records.map((r, i) => <RecordCard key={r._id} record={r} index={i} />)}
-          </div>
-        ) : (
-          <div className="glass" style={{ padding:'4rem',textAlign:'center' }}>
-            <Filter size={36} color="#1e3a5f" style={{ marginBottom:'1rem' }} />
-            <p style={{ color:'#475569',marginBottom:'0.5rem',fontWeight:500 }}>No records found</p>
-            <p style={{ color:'#334155',fontSize:'0.82rem' }}>
-              {search || category !== 'All' ? 'Try adjusting your filters' : 'Upload your first medical record to get started'}
-            </p>
-          </div>
-        )}
-      </div>
-      <ChatBot />
-    </div>
+              <div className="shimmer h-5 w-3/4" />
+              <div className="shimmer h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : records.length > 0 ? (
+        <section
+          aria-label="Medical records"
+          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch"
+        >
+          {records.map((r) => (
+            <RecordCard key={r._id} record={r} />
+          ))}
+        </section>
+      ) : (
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+          <span className="w-12 h-12 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center">
+            <FolderSearch size={24} aria-hidden="true" />
+          </span>
+          <h2 className="font-headline text-title-lg text-on-surface">No records found</h2>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {search || category !== 'All'
+              ? 'Try adjusting your search query or category filter.'
+              : 'Upload your first medical record to get started.'}
+          </p>
+          {!search && category === 'All' && (
+            <button
+              type="button"
+              onClick={() => navigate('/upload')}
+              className="mt-2 inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-lg transition-colors duration-state-change"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>Upload First Record</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {shareOpen && <ShareModal records={records} onClose={() => setShareOpen(false)} />}
+      <ChatBot recordCount={total} />
+    </main>
   );
 }
